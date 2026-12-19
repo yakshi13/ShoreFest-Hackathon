@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Registration Complete | MailShield{% endblock %}
+{% block content %}
+<section class="auth-card success-card"><div class="success-icon">✓</div><p class="eyebrow">ACCOUNT CREATED</p><h1>You're registered.</h1><p>Your MailShield account{% if username %}, <strong>{{ username }}</strong>,{% endif %} has been created successfully.</p><p class="muted">For security, you are not logged in yet. Continue to the login page and enter your credentials.</p><a class="primary-button button-anchor" href="{{ url_for('login') }}">Go to login <b>→</b></a></section>
+{% endblock %}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MailShield | Security Operations{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+<nav class="topbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark">M</span><span>MAIL<span class="brand-light">SHIELD</span><small>THREAT INTELLIGENCE PLATFORM</small></span></a>
+  {% if session.get('user_id') %}
+  <div class="top-actions"><span class="system-status"><i></i> SYSTEM ONLINE</span><span class="user-chip"><span class="avatar">{{ session.get('username','U')[0]|upper }}</span>{{ session.get('username') }}</span><a class="logout-link" href="{{ url_for('logout') }}">Log out ↗</a></div>
+  {% else %}<span class="system-status"><i></i> SECURE ACCESS</span>{% endif %}
+</nav>
+<main class="{% if session.get('user_id') %}main-wide{% else %}main-auth{% endif %}">
+  {% with messages = get_flashed_messages() %}{% if messages %}
+    <div class="flash">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>
+  {% endif %}{% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer><span>MAILSHIELD</span> · EMAIL THREAT DETECTION & FORENSIC INTELLIGENCE <span class="footer-right">PROTOTYPE BUILD 1.1</span></footer>
+</body>
+</html>

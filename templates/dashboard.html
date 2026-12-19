@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Security Overview | MailShield{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="sidebar">
+    <div class="side-label">WORKSPACE</div>
+    <a class="side-link active" href="{{ url_for('dashboard') }}"><span>◫</span> Security overview</a>
+    <a class="side-link" href="#analyzer"><span>⌕</span> Email investigation</a>
+    <a class="side-link" href="#history"><span>▤</span> Investigation history</a>
+    <div class="side-bottom"><div class="side-label">PROTECTION STATUS</div><div class="protect-card"><span class="pulse-dot"></span><b>Monitoring active</b><small>Analysis engine ready</small></div><p class="side-version">MAILSHIELD / BUILD 1.0</p></div>
+  </aside>
+  <div class="dashboard-content">
+    <div class="page-heading">
+      <div><p class="eyebrow">SECURITY OPERATIONS CENTER / OVERVIEW</p><h1>Threat intelligence <span>workspace</span></h1><p class="subheading">Analyze suspicious messages and review the indicators behind each threat assessment.</p></div>
+      <div class="date-pill"><span class="live-dot"></span> LIVE WORKSPACE</div>
+    </div>
+    <section class="metric-grid">
+      <div class="metric-card"><div class="metric-top"><span>TOTAL ANALYZED</span><span class="metric-icon blue">▤</span></div><strong>{{ history|length }}</strong><small>Recent saved investigations</small></div>
+      <div class="metric-card"><div class="metric-top"><span>HIGH RISK</span><span class="metric-icon red">!</span></div><strong class="red-text">{{ history|selectattr('level','equalto','High')|list|length }}</strong><small>Require immediate review</small></div>
+      <div class="metric-card"><div class="metric-top"><span>MEDIUM RISK</span><span class="metric-icon amber">⌁</span></div><strong class="amber-text">{{ history|selectattr('level','equalto','Medium')|list|length }}</strong><small>Review recommended</small></div>
+      <div class="metric-card"><div class="metric-top"><span>LOW RISK</span><span class="metric-icon green">✓</span></div><strong class="green-text">{{ history|selectattr('level','equalto','Low')|list|length }}</strong><small>No major indicators detected</small></div>
+    </section>
+    <section class="analysis-layout" id="analyzer">
+      <div class="panel analyzer-panel">
+        <div class="panel-heading"><div><p class="eyebrow">NEW INVESTIGATION</p><h2>Analyze an email</h2></div><span class="panel-icon">⌁</span></div>
+        <p class="panel-description">Upload an exported email file or paste its contents to scan for suspicious indicators.</p>
+        <form method="post" enctype="multipart/form-data">
+          <div class="upload-zone"><div class="upload-symbol">↑</div><label for="email_file">UPLOAD EMAIL FILE</label><input id="email_file" name="email_file" type="file" accept=".eml,message/rfc822"><small>Supported format: .eml · Maximum size: 2 MB</small></div>
+          <div class="or-divider"><span>OR ENTER EMAIL MANUALLY</span></div>
+          <label for="subject">EMAIL SUBJECT <span class="optional">OPTIONAL</span></label>
+          <input id="subject" name="subject" placeholder="e.g. Account security notification">
+          <label for="email_text">MESSAGE CONTENT</label>
+          <textarea id="email_text" name="email_text" rows="6" placeholder="Paste the email message and visible links here..."></textarea>
+          <button class="primary-button" type="submit"><span>⌕</span> Run threat analysis <b>→</b></button>
+        </form>
+        <p class="safe-note">⌑ Attachments inside .eml files are not opened or executed.</p>
+      </div>
+      <div class="panel insight-panel">
+        <div class="panel-heading"><div><p class="eyebrow">ANALYSIS CAPABILITIES</p><h2>What we inspect</h2></div><span class="tiny-tag">ENGINE ACTIVE</span></div>
+        <div class="capability"><span class="cap-icon blue">↗</span><div><b>Suspicious links</b><small>URLs and unusual domain patterns</small></div><span class="cap-state">ACTIVE</span></div>
+        <div class="capability"><span class="cap-icon amber">!</span><div><b>Social engineering cues</b><small>Urgency and pressure language</small></div><span class="cap-state">ACTIVE</span></div>
+        <div class="capability"><span class="cap-icon purple">⌑</span><div><b>Credential requests</b><small>Passwords and sensitive information cues</small></div><span class="cap-state">ACTIVE</span></div>
+        <div class="capability"><span class="cap-icon green">≋</span><div><b>Email header clues</b><small>Available sender and routing headers</small></div><span class="cap-state">ACTIVE</span></div>
+        <div class="intel-note"><b>Investigation note</b><p>Header clues are not verified sender identity or physical geolocation. Treat every score as a screening result that may need human review.</p></div>
+      </div>
+    </section>
+    {% if result %}
+    <section class="panel result-panel">
+      <div class="panel-heading"><div><p class="eyebrow">COMPLETED INVESTIGATION</p><h2>Threat assessment</h2></div><span class="risk-pill {{ result.level|lower }}">{{ result.level }} RISK</span></div>
+      <div class="result-score"><div class="score-number">{{ result.score }}<small>/100</small></div><div class="score-copy"><b>{{ result.level }} risk indicators detected</b><span>Screening score based on message content and available clues</span><div class="score-track"><i class="{{ result.level|lower }}" style="width:{{ result.score }}%"></i></div></div></div>
+      <div class="finding-grid"><div><h3>DETECTION FINDINGS</h3><ul class="finding-list">{% for finding in result.findings %}<li>{{ finding }}</li>{% endfor %}</ul></div><div><h3>URLS IDENTIFIED</h3>{% if result.urls %}<ul class="finding-list url-list">{% for url in result.urls %}<li>{{ url }}</li>{% endfor %}</ul>{% else %}<p class="empty-small">No URLs were extracted.</p>{% endif %}</div></div>
+      {% if result.forensic %}
+      <div class="forensic-section"><div class="panel-heading"><div><p class="eyebrow">MESSAGE TRACE</p><h2>Header forensics</h2></div><span class="tiny-tag">{{ result.forensic.received_count }} RECEIVED HEADERS</span></div>
+        <div class="forensic-grid">{% for item in result.forensic["items"] %}<div class="forensic-item"><small>{{ item.label }}</small><b class="forensic-{{ item.status }}">{{ item.value }}</b></div>{% endfor %}</div>
+        <p class="forensic-note">Public IPs are extracted from the email's Received headers. Geolocation is an approximate network-level estimate, not a person's physical location.</p>
+        <div class="geo-section">
+          <div class="geo-heading"><div><p class="eyebrow">ORIGIN INTELLIGENCE</p><h3>IP geolocation</h3></div><span class="tiny-tag">PUBLIC IP LOOKUP</span></div>
+          {% if result.forensic.ips %}
+            {% if result.geo_locations %}
+              <div class="geo-grid">
+                {% for geo in result.geo_locations %}
+                <article class="geo-card">
+                  <div class="geo-ip">{{ geo.ip }}</div>
+                  {% if geo.status == 'ok' %}
+                    <div class="geo-place">{{ geo.city }}, {{ geo.region }}</div>
+                    <div class="geo-country">{{ geo.country }}</div>
+                    <div class="geo-isp"><small>NETWORK / ISP</small><b>{{ geo.isp }}</b></div>
+                    {% if geo.latitude is not none and geo.longitude is not none %}
+                      <a class="geo-map-link" href="https://www.openstreetmap.org/?mlat={{ geo.latitude }}&mlon={{ geo.longitude }}#map=8/{{ geo.latitude }}/{{ geo.longitude }}" target="_blank" rel="noopener noreferrer">View approximate area on map ↗</a>
+                    {% endif %}
+                  {% else %}
+                    <div class="geo-place">Location lookup unavailable</div>
+                    <small class="domain-reason">{{ geo.error or 'The lookup service did not return location details.' }}</small>
+                  {% endif %}
+                </article>
+                {% endfor %}
+              </div>
+            {% else %}<p class="empty-small">No geolocation results are available.</p>{% endif %}
+          {% else %}
+            <div class="geo-empty"><b>No public IP addresses to locate</b><p>MailShield needs a public IP address in a Received email header. Your current email has no Received headers, so there is no origin IP to look up.</p></div>
+          {% endif %}
+          <p class="forensic-note">Location data is provided by ipapi.co. Only extracted public IP addresses are looked up. VPNs, proxies, mail gateways and incomplete or forged headers can make the result differ from the sender's actual location.</p>
+        </div>
+      </div>
+      {% endif %}
+      {% if result.domain_checks %}<div class="forensic-section"><p class="eyebrow">LINK INTELLIGENCE</p><h2>URL and domain review</h2><div class="table-scroll"><table><thead><tr><th>URL</th><th>DOMAIN</th><th>ASSESSMENT</th></tr></thead><tbody>{% for check in result.domain_checks %}<tr><td class="url-cell">{{ check.url }}</td><td>{{ check.domain }}</td><td><span class="risk-pill {{ 'high' if check.flagged else 'low' }}">{{ 'REVIEW' if check.flagged else 'NO BASIC ALERT' }}</span><small class="domain-reason">{{ check.assessment }}</small></td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+      {% if result.analysis_id %}
+      <div class="report-download-row">
+        <a class="primary-button" href="{{ url_for('download_report_pdf', analysis_id=result.analysis_id) }}">↓ Download forensic PDF report</a>
+      </div>
+      {% endif %}
+      <p class="disclaimer">This prototype uses explainable rule-based screening, not a trained production AI model. SPF, DKIM and DMARC are shown only when results are present in the supplied email headers. A low score does not guarantee an email is safe.</p>
+    </section>
+    {% endif %}
+    <section class="panel history-panel" id="history">
+      <div class="panel-heading"><div><p class="eyebrow">ACTIVITY LOG</p><h2>Recent investigations</h2></div><span class="tiny-tag">{{ history|length }} RECENT</span></div>
+      {% if history %}
+      <div class="table-scroll"><table><thead><tr><th>EMAIL SUBJECT</th><th>THREAT SCORE</th><th>CLASSIFICATION</th><th>DATE / TIME</th><th></th></tr></thead><tbody>
+      {% for item in history %}<tr><td><span class="mail-row-icon">✉</span>{{ item.subject or "Untitled email" }}</td><td><b>{{ item.risk_score }}<small>/100</small></b></td><td><span class="risk-pill {{ item.level|lower }}">{{ item.level }}</span></td><td>{{ item.created_at }}</td><td><a class="view-link" href="{{ url_for('report', analysis_id=item.id) }}">View report →</a></td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}<div class="empty-state"><span>▤</span><b>No investigations yet</b><p>Your analyzed emails will appear here.</p></div>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
